@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Balon Perkalian</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #fce7f3 0%, #fff1f2 50%, #fef3c7 100%);
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      color: #0f172a;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+      z-index: 10;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .info-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      background: #f1f5f9;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+    }
+    .badge.score { background: #fce7f3; color: #be185d; border-color: #f9a8d4; }
+    .badge.level { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+    .btn-small {
+      background: #0f172a;
+      color: #fff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-small.secondary { background: #e2e8f0; color: #0f172a; }
+    .btn-small:active { transform: scale(0.96); }
+
+    #soal-bar {
+      text-align: center;
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.75);
+      border-bottom: 1px solid #cbd5e1;
+      z-index: 9;
+    }
+    #soal-text {
+      font-size: clamp(1.6rem, 5vw, 2.5rem);
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: 1px;
+    }
+    #feedback {
+      font-size: 0.9rem;
+      font-weight: 700;
+      height: 20px;
+      margin-top: 2px;
+    }
+    .ok { color: #15803d; }
+    .err { color: #b91c1c; }
+
+    #arena {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+    .balloon {
+      position: absolute;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: inset -6px -10px 18px rgba(0,0,0,0.18), inset 8px 8px 18px rgba(255,255,255,0.45), 0 8px 18px rgba(15,23,42,0.18);
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      transition: transform 0.08s ease;
+      will-change: transform, left, top;
+    }
+    .balloon:active { transform: scale(0.92); }
+    .balloon::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      width: 10px;
+      height: 10px;
+      background: inherit;
+      clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+      opacity: 0.9;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .hidden { display: none !important; }
+    .card {
+      background: #fff;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+      text-align: center;
+    }
+    .card h1 { font-size: 1.6rem; margin-bottom: 6px; color: #0f172a; }
+    .card p.sub { font-size: 0.9rem; color: #475569; margin-bottom: 18px; }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 1rem;
+      margin-bottom: 14px;
+      outline: none;
+      text-align: center;
+      font-weight: 600;
+    }
+    input[type="text"]:focus { border-color: #db2777; }
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      background: #db2777;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #be185d; }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .result-box {
+      border: 2px solid #0f172a;
+      border-radius: 14px;
+      padding: 16px;
+      background: #f8fafc;
+      text-align: left;
+      margin-bottom: 16px;
+    }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px dashed #cbd5e1;
+      font-size: 0.95rem;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-group button { flex: 1; padding: 10px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; }
+    .btn-reset { background: #fee2e2; color: #b91c1c; margin-top: 10px; width: 100%; padding: 8px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
+    .saved-note { font-size: 0.8rem; color: #64748b; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="info-group">
+      <div class="badge" id="hud-nama">Peserta: -</div>
+      <div class="badge score" id="hud-skor">Skor: 0</div>
+      <div class="badge level" id="hud-level">Level 1</div>
+    </div>
+    <div class="info-group">
+      <button class="btn-small secondary" id="btn-suara">🔊 Suara</button>
+      <button class="btn-small" id="btn-selesai">Selesai & Kartu</button>
+    </div>
+  </header>
+
+  <div id="soal-bar">
+    <div id="soal-text">? × ? = ...</div>
+    <div id="feedback"></div>
+  </div>
+
+  <div id="arena"></div>
+
+  <div class="overlay" id="start-screen">
+    <div class="card">
+      <h1>✖️ Balon Perkalian</h1>
+      <p class="sub">Level naik otomatis sesuai skormu (hingga 10.000). Progres tersimpan otomatis di perangkat ini (bisa lanjut besok meski offline).</p>
+      <input type="text" id="input-nama" placeholder="Masukkan nama peserta..." maxlength="24" />
+      <button class="btn-primary" id="btn-mulai">Mulai / Lanjutkan</button>
+      <p class="saved-note" id="saved-info"></p>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="result-screen">
+    <div class="card">
+      <h1>Kartu Hasil Belajar</h1>
+      <p class="sub">Silakan <strong>screenshot</strong> layar ini lalu kirim ke WA guru.</p>
+      <div class="result-box" id="kartu-hasil">
+        <div class="result-row"><span>Latihan</span><strong>Perkalian</strong></div>
+        <div class="result-row"><span>Nama Peserta</span><strong id="res-nama">-</strong></div>
+        <div class="result-row"><span>Skor Total</span><strong id="res-skor">0</strong></div>
+        <div class="result-row"><span>Level Saat Ini</span><strong id="res-level">Level 1</strong></div>
+        <div class="result-row"><span>Benar / Salah</span><strong id="res-bs">0 / 0</strong></div>
+        <div class="result-row"><span>Waktu</span><strong id="res-waktu">-</strong></div>
+      </div>
+      <div class="btn-group">
+        <button class="btn-primary" id="btn-lanjut">Lanjut Main</button>
+        <button class="btn-small secondary" id="btn-salin">Salin Teks</button>
+      </div>
+      <button class="btn-reset" id="btn-reset">Reset Skor Lokal</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'balon_perkalian_v1';
+    const COLORS = ['#ec4899', '#8b5cf6', '#3b82f6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#6366f1'];
+
+    let state = {
+      nama: '',
+      skor: 0,
+      benar: 0,
+      salah: 0,
+      suara: true
+    };
+
+    let currentAnswer = 0;
+    let balloons = [];
+    let animId = null;
+    let audioCtx = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.nama = parsed.nama || '';
+          state.skor = Number(parsed.skor) || 0;
+          state.benar = Number(parsed.benar) || 0;
+          state.salah = Number(parsed.salah) || 0;
+          state.suara = parsed.suara !== false;
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getLevelInfo(skor) {
+      if (skor < 100) return { level: 1, minA: 1, maxA: 5, minB: 1, maxB: 5, label: 'Level 1 (Mudah)' };
+      if (skor < 200) return { level: 2, minA: 2, maxA: 7, minB: 2, maxB: 6, label: 'Level 2' };
+      if (skor < 400) return { level: 3, minA: 2, maxA: 9, minB: 2, maxB: 9, label: 'Level 3' };
+      if (skor < 700) return { level: 4, minA: 3, maxA: 10, minB: 3, maxB: 10, label: 'Level 4' };
+      if (skor < 1000) return { level: 5, minA: 4, maxA: 12, minB: 3, maxB: 12, label: 'Level 5' };
+      if (skor < 2000) return { level: 6, minA: 6, maxA: 15, minB: 4, maxB: 12, label: 'Level 6' };
+      if (skor < 3500) return { level: 7, minA: 8, maxA: 20, minB: 5, maxB: 15, label: 'Level 7' };
+      if (skor < 5000) return { level: 8, minA: 10, maxA: 25, minB: 6, maxB: 20, label: 'Level 8' };
+      if (skor < 7500) return { level: 9, minA: 12, maxA: 35, minB: 8, maxB: 25, label: 'Level 9' };
+      return { level: 10, minA: 15, maxA: 50, minB: 10, maxB: 30, label: 'Level 10 (Master)' };
+    }
+
+    function playBeep(isCorrect) {
+      if (!state.suara) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = isCorrect ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(isCorrect ? 520 : 200, audioCtx.currentTime);
+        if (isCorrect) osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.12);
+        else osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.18);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.19);
+      } catch (e) {}
+    }
+
+    function updateHUD() {
+      const lvl = getLevelInfo(state.skor);
+      document.getElementById('hud-nama').textContent = `Peserta: ${state.nama || '-'}`;
+      document.getElementById('hud-skor').textContent = `Skor: ${state.skor}`;
+      document.getElementById('hud-level').textContent = lvl.label;
+      document.getElementById('btn-suara').textContent = state.suara ? '🔊 Suara' : '🔇 Bisu';
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function buatSoalDanBalon() {
+      const arena = document.getElementById('arena');
+      arena.innerHTML = '';
+      balloons = [];
+
+      const lvl = getLevelInfo(state.skor);
+      const a = randInt(lvl.minA, lvl.maxA);
+      const b = randInt(lvl.minB, lvl.maxB);
+      currentAnswer = a * b;
+      document.getElementById('soal-text').textContent = `${a} × ${b} = ?`;
+
+      const options = new Set([currentAnswer]);
+      const spread = Math.max(6, Math.round(currentAnswer * 0.3));
+      while (options.size < 6) {
+        let fake = currentAnswer + randInt(-spread, spread);
+        if (fake < 1) fake = currentAnswer + randInt(1, spread);
+        if (fake !== currentAnswer) options.add(fake);
+      }
+      const list = Array.from(options).sort(() => Math.random() - 0.5);
+
+      const w = arena.clientWidth || window.innerWidth;
+      const h = arena.clientHeight || window.innerHeight - 140;
+      const baseSize = Math.max(66, Math.min(92, Math.floor(Math.min(w, h) / 6)));
+
+      list.forEach((val, idx) => {
+        const el = document.createElement('div');
+        el.className = 'balloon';
+        const r = baseSize / 2;
+        el.style.width = `${baseSize}px`;
+        el.style.height = `${baseSize}px`;
+        el.style.background = COLORS[idx % COLORS.length];
+        el.style.fontSize = val >= 1000 ? '1rem' : (val >= 100 ? '1.15rem' : '1.35rem');
+        el.textContent = val;
+
+        let x, y, tries = 0;
+        do {
+          x = randInt(r + 10, Math.max(r + 12, w - r - 10));
+          y = randInt(r + 10, Math.max(r + 12, h - r - 10));
+          tries++;
+        } while (tries < 60 && balloons.some(b2 => Math.hypot(b2.x - x, b2.y - y) < b2.r + r + 14));
+
+        const speed = 0.8 + Math.random() * 0.9;
+        const angle = Math.random() * Math.PI * 2;
+        const obj = {
+          el, val, r, x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed
+        };
+
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          cekJawaban(obj);
+        });
+
+        arena.appendChild(el);
+        balloons.push(obj);
+      });
+
+      renderBalloons();
+    }
+
+    function cekJawaban(balon) {
+      const fb = document.getElementById('feedback');
+      if (balon.val === currentAnswer) {
+        playBeep(true);
+        state.skor += 10;
+        state.benar += 1;
+        fb.textContent = 'Benar! +10 poin 🎉';
+        fb.className = 'ok';
+        saveState();
+        updateHUD();
+        buatSoalDanBalon();
+      } else {
+        playBeep(false);
+        state.salah += 1;
+        state.skor = Math.max(0, state.skor - 2);
+        fb.textContent = 'Kurang tepat! Coba lagi (-2)';
+        fb.className = 'err';
+        saveState();
+        updateHUD();
+        balon.el.style.opacity = '0.45';
+        setTimeout(() => { if (balon.el) balon.el.style.opacity = '1'; }, 350);
+      }
+    }
+
+    function renderBalloons() {
+      balloons.forEach(b => {
+        b.el.style.left = `${b.x - b.r}px`;
+        b.el.style.top = `${b.y - b.r}px`;
+      });
+    }
+
+    function stepPhysics() {
+      const arena = document.getElementById('arena');
+      const w = arena.clientWidth;
+      const h = arena.clientHeight;
+      const gap = 8;
+
+      for (let i = 0; i < balloons.length; i++) {
+        const b = balloons[i];
+        b.x += b.vx;
+        b.y += b.vy;
+
+        if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx); }
+        if (b.x + b.r > w) { b.x = w - b.r; b.vx = -Math.abs(b.vx); }
+        if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy); }
+        if (b.y + b.r > h) { b.y = h - b.r; b.vy = -Math.abs(b.vy); }
+      }
+
+      for (let i = 0; i < balloons.length; i++) {
+        for (let j = i + 1; j < balloons.length; j++) {
+          const a = balloons[i];
+          const b = balloons[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy) || 0.001;
+          const minDist = a.r + b.r + gap;
+
+          if (dist < minDist) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = (minDist - dist) / 2;
+            a.x -= nx * overlap;
+            a.y -= ny * overlap;
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+
+            const dvx = b.vx - a.vx;
+            const dvy = b.vy - a.vy;
+            const velAlongNormal = dvx * nx + dvy * ny;
+            if (velAlongNormal < 0) {
+              const imp = velAlongNormal;
+              a.vx += imp * nx;
+              a.vy += imp * ny;
+              b.vx -= imp * nx;
+              b.vy -= imp * ny;
+            }
+          }
+        }
+      }
+
+      renderBalloons();
+      animId = requestAnimationFrame(stepPhysics);
+    }
+
+    loadState();
+    const inputNama = document.getElementById('input-nama');
+    if (state.nama) {
+      inputNama.value = state.nama;
+      document.getElementById('saved-info').textContent = `Tersimpan offline: ${state.nama} (Skor: ${state.skor})`;
+    }
+    updateHUD();
+
+    document.getElementById('btn-mulai').addEventListener('click', () => {
+      const val = inputNama.value.trim();
+      if (!val) { inputNama.focus(); return; }
+      if (state.nama && state.nama !== val) {
+        state.skor = 0;
+        state.benar = 0;
+        state.salah = 0;
+      }
+      state.nama = val;
+      saveState();
+      updateHUD();
+      document.getElementById('start-screen').classList.add('hidden');
+      buatSoalDanBalon();
+      if (!animId) stepPhysics();
+    });
+
+    document.getElementById('btn-suara').addEventListener('click', () => {
+      state.suara = !state.suara;
+      saveState();
+      updateHUD();
+    });
+
+    document.getElementById('btn-selesai').addEventListener('click', () => {
+      const lvl = getLevelInfo(state.skor);
+      document.getElementById('res-nama').textContent = state.nama || '-';
+      document.getElementById('res-skor').textContent = state.skor;
+      document.getElementById('res-level').textContent = lvl.label;
+      document.getElementById('res-bs').textContent = `${state.benar} / ${state.salah}`;
+      document.getElementById('res-waktu').textContent = new Date().toLocaleString('id-ID');
+      document.getElementById('result-screen').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-lanjut').addEventListener('click', () => {
+      document.getElementById('result-screen').classList.add('hidden');
+    });
+
+    document.getElementById('btn-salin').addEventListener('click', async () => {
+      const lvl = getLevelInfo(state.skor);
+      const teks = `Hasil Balon Perkalian\nNama: ${state.nama}\nSkor: ${state.skor}\nLevel: ${lvl.label}\nBenar/Salah: ${state.benar}/${state.salah}\nWaktu: ${new Date().toLocaleString('id-ID')}`;
+      try {
+        await navigator.clipboard.writeText(teks);
+        alert('Ringkasan berhasil disalin!');
+      } catch (e) {
+        alert(teks);
+      }
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      if (confirm('Yakin ingin menghapus skor lokal di perangkat ini?')) {
+        state = { nama: '', skor: 0, benar: 0, salah: 0, suara: true };
+        saveState();
+        location.reload();
+      }
+    });
+  </script>
+</body>
+</html>
